@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="德扑计分">
+  <title>德扑计分器</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --card-2: #f5f5f7;
+      --nav-bg: rgba(245,245,247,0.8);
+      --sep: rgba(0,0,0,0.1);
+      --text-1: #1d1d1f;
+      --text-2: #6e6e73;
+      --text-3: #86868b;
+      --blue: #0071e3;
+      --felt: #1a7f4b;
+      --felt-bg: rgba(26,127,75,0.1);
+      --gold: #b07d00;
+      --gold-bg: rgba(255,204,0,0.16);
+      --green: #248a3d;
+      --green-bg: rgba(52,199,89,0.14);
+      --red: #d70015;
+      --red-bg: rgba(255,59,48,0.12);
+      --field: rgba(118,118,128,0.12);
+      --shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --card-2: #2c2c2e;
+        --nav-bg: rgba(22,22,23,0.8);
+        --sep: rgba(255,255,255,0.12);
+        --text-1: #f5f5f7;
+        --text-2: #a1a1a6;
+        --text-3: #6e6e73;
+        --blue: #2997ff;
+        --felt: #30d158;
+        --felt-bg: rgba(48,209,88,0.16);
+        --gold: #ffd60a;
+        --gold-bg: rgba(255,214,10,0.14);
+        --green: #30d158;
+        --green-bg: rgba(48,209,88,0.16);
+        --red: #ff453a;
+        --red-bg: rgba(255,69,58,0.16);
+        --field: rgba(118,118,128,0.24);
+        --shadow: none;
+      }
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      font-size: 17px;
+      line-height: 1.47;
+      letter-spacing: -0.022em;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 120px;
+    }
+    .container { max-width: 760px; margin: 0 auto; padding: 0 22px; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* ── Nav（毛玻璃吸顶） ── */
+    .nav {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--nav-bg);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--sep);
+    }
+    .nav-inner { height: 48px; display: flex; align-items: center; justify-content: space-between; }
+    .nav-brand { font-size: 17px; font-weight: 600; }
+    .nav-btn {
+      background: none; border: none; cursor: pointer;
+      font: inherit; font-size: 14px; color: var(--red);
+    }
+
+    /* ── Hero ── */
+    .hero { text-align: center; padding: 48px 0 8px; }
+    .hero-icon {
+      width: 64px; height: 64px; margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, #1f9a5b, #0d5a34);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 6px 18px rgba(13,90,52,0.25);
+    }
+    .hero h1 { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.005em; }
+    .hero-sub { font-size: 19px; color: var(--text-2); margin-top: 8px; }
+
+    /* ── Section ── */
+    section { padding-top: 36px; }
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 0 4px 10px;
+    }
+    .section-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+    .section-head .aside { font-size: 13px; color: var(--text-3); }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-pad { padding: 18px 20px; }
+    .foot-note { font-size: 13px; color: var(--text-3); padding: 8px 4px 0; line-height: 1.5; }
+
+    /* ── Inputs ── */
+    input[type="number"], input[type="text"] {
+      font: inherit;
+      font-size: 17px;
+      color: var(--text-1);
+      background: var(--field);
+      border: none;
+      border-radius: 10px;
+      padding: 7px 10px;
+      width: 100%;
+      min-width: 0;
+      -moz-appearance: textfield;
+      transition: box-shadow 0.15s;
+    }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,113,227,0.35); }
+    input[type="number"] { text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ── 汇率（iOS 分组列表） ── */
+    .list-row {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 52px; padding: 8px 20px;
+      position: relative;
+    }
+    .list-row + .list-row::before {
+      content: ''; position: absolute; top: 0; left: 20px; right: 0;
+      border-top: 0.5px solid var(--sep);
+    }
+    .list-row .label { flex: 1; }
+    .list-row .label small { display: block; font-size: 13px; color: var(--text-3); }
+    .list-row input { width: 110px; flex: none; }
+    .list-row .unit { width: 34px; color: var(--text-2); font-size: 15px; }
+    .rate-hint {
+      background: var(--card-2);
+      padding: 12px 20px;
+      font-size: 14px; color: var(--text-2);
+    }
+    .rate-hint b { color: var(--text-1); font-weight: 600; }
+
+    /* ── 玩家 ── */
+    .p-head, .p-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.9fr 1.3fr 1fr 1.1fr 28px;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px 12px 20px;
+    }
+    .p-head {
+      font-size: 12px; font-weight: 600; color: var(--text-3);
+      padding-top: 14px; padding-bottom: 6px;
+      text-align: center;
+    }
+    .p-head span:first-child { text-align: left; }
+    .p-row { border-top: 0.5px solid var(--sep); }
+    .p-name { text-align: left; }
+    .m-label { display: none; }
+
+    .stepper { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .stepper button {
+      flex: none;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: none; cursor: pointer;
+      background: var(--felt-bg); color: var(--felt);
+      font-size: 19px; line-height: 1; font-weight: 500;
+    }
+    .stepper button:active { transform: scale(0.94); }
+    .stepper input { width: 48px; flex: none; padding-left: 4px; padding-right: 4px; background: var(--gold-bg); }
+    .buyin { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 3px; }
+    .p-remaining { background: var(--gold-bg) !important; }
+
+    .net, .money { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 16px; }
+    .money { font-size: 15px; }
+    .pending { color: var(--text-3); font-weight: 500; font-style: italic; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+
+    .btn-remove {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: none; background: none; cursor: pointer;
+      color: var(--text-3); font-size: 20px; line-height: 1;
+    }
+    .btn-remove:hover { color: var(--red); background: var(--red-bg); }
+
+    .add-row {
+      display: block; width: 100%;
+      border: none; border-top: 0.5px solid var(--sep);
+      background: none; cursor: pointer;
+      padding: 14px 20px; text-align: left;
+      font: inherit; color: var(--blue);
+    }
+    .add-row:hover { background: var(--card-2); }
+
+    /* ── 平账校验 ── */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat { background: var(--card); border-radius: 18px; padding: 18px 12px; text-align: center; box-shadow: var(--shadow); }
+    .stat-label { font-size: 13px; color: var(--text-2); }
+    .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+    /* ── 转账建议 ── */
+    .transfer {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; position: relative;
+    }
+    .transfer + .transfer::before {
+      content: ''; position: absolute; top: 0; left: 20px; right: 0;
+      border-top: 0.5px solid var(--sep);
+    }
+    .transfer .who b { font-weight: 600; }
+    .transfer .arrow { color: var(--text-3); margin: 0 6px; }
+    .transfer .amount { font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .btn-copy {
+      background: var(--blue); color: #fff;
+      border: none; border-radius: 980px; cursor: pointer;
+      font: inherit; font-size: 14px; font-weight: 500;
+      padding: 5px 14px;
+    }
+    .btn-copy:active { transform: scale(0.97); }
+
+    /* ── 底部状态条 ── */
+    .banner {
+      position: fixed; z-index: 50;
+      left: 50%; transform: translateX(-50%);
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      width: calc(100% - 32px); max-width: 716px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 15px; font-weight: 600;
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+    }
+    .banner:empty { display: none; }
+    .banner.ok { background: var(--green-bg); color: var(--green); }
+    .banner.bad { background: var(--red-bg); color: var(--red); }
+
+    .toast {
+      position: fixed; z-index: 60; left: 50%; top: 64px;
+      transform: translate(-50%, -12px);
+      background: rgba(0,0,0,0.78); color: #fff;
+      padding: 8px 16px; border-radius: 980px; font-size: 14px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer { text-align: center; font-size: 12px; color: var(--text-3); padding: 40px 0 0; }
+
+    /* ── 手机：每个玩家一张卡片 ── */
+    @media (max-width: 640px) {
+      .container { padding: 0 16px; }
+      .hero { padding-top: 32px; }
+      .hero h1 { font-size: 32px; }
+      .hero-sub { font-size: 16px; }
+      .p-head { display: none; }
+      .p-row {
+        grid-template-columns: 1fr 1fr 28px;
+        grid-template-areas:
+          "name   name   del"
+          "hands  remain remain"
+          "net    money  money";
+        gap: 10px 12px;
+        padding: 14px 12px 14px 16px;
+      }
+      .c-name { grid-area: name; }
+      .c-hands { grid-area: hands; }
+      .c-remain { grid-area: remain; padding-right: 28px; }
+      .c-net { grid-area: net; }
+      .c-money { grid-area: money; padding-right: 28px; }
+      .c-del { grid-area: del; }
+      .m-label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
+      .c-hands .m-label, .c-remain .m-label { text-align: center; }
+      .c-net, .c-money { background: var(--card-2); border-radius: 10px; padding: 6px 8px; }
+      .c-money { margin-right: 28px; padding-right: 8px; }
+      .c-net .m-label, .c-money .m-label { text-align: center; margin-bottom: 0; }
+      .stats { gap: 8px; }
+      .stat { padding: 14px 6px; border-radius: 14px; }
+      .stat-value { font-size: 21px; }
+      .list-row { padding-left: 16px; padding-right: 16px; }
+      .list-row input { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <span class="nav-brand">德扑计分</span>
+      <button id="clearBtn" class="nav-btn">清空重来</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <div class="hero-icon">🃏</div>
+      <h1>德扑计分器</h1>
+      <p class="hero-sub">记录买入 · 核对筹码 · 一键算出谁给谁</p>
+    </header>
+
+    <section>
+      <div class="section-head"><h2>汇率</h2></div>
+      <div class="card">
+        <div class="list-row">
+          <span class="label">1 手筹码</span>
+          <input id="rateChips" type="number" inputmode="numeric" value="2000" min="1" step="1">
+          <span class="unit">筹码</span>
+        </div>
+        <div class="list-row">
+          <span class="label">1 手金额</span>
+          <input id="rateMoney" type="number" inputmode="decimal" value="40" min="0" step="0.01">
+          <span class="unit">元</span>
+        </div>
+        <div class="list-row">
+          <span class="label">误差容忍<small>总量偏差在此范围内视为平账</small></span>
+          <input id="tolerance" type="number" inputmode="numeric" value="20" min="0" step="1">
+          <span class="unit">筹码</span>
+        </div>
+        <div class="rate-hint">
+          1 手 = <b id="hintChips">2000</b> 筹码 = <b id="hintMoney">40</b> 元，每筹码约 <b id="perChipValue">0.02</b> 元
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>玩家记账</h2><span class="aside" id="playerCount"></span></div>
+      <div class="card">
+        <div class="p-head">
+          <span>姓名</span>
+          <span>加买（初始 1 手）</span>
+          <span>剩余筹码</span>
+          <span>净筹码</span>
+          <span>净额（元）</span>
+          <span></span>
+        </div>
+        <div id="playerList"></div>
+        <button id="addPlayerBtn" class="add-row">＋ 添加玩家</button>
+      </div>
+      <p class="foot-note">每人默认初始买入 1 手，"加买"填额外买了几手。净筹码 / 净额实时计算，平账校验通过前仅供参考。</p>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>平账校验</h2></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">总买入</div><div class="stat-value" id="totalBuyIn">0</div></div>
+        <div class="stat"><div class="stat-label">总剩余</div><div class="stat-value" id="totalRemaining">0</div></div>
+        <div class="stat"><div class="stat-label">差值</div><div class="stat-value" id="diffValue">0</div></div>
+      </div>
+    </section>
+
+    <section id="transferSection" hidden>
+      <div class="section-head">
+        <h2>转账建议</h2>
+        <button id="copyBtn" class="btn-copy">复制结算</button>
+      </div>
+      <div class="card" id="transferList"></div>
+      <p class="foot-note">按最少转账笔数计算。</p>
+    </section>
+
+    <footer>数据仅保存在本机浏览器 · 不上传任何服务器</footer>
+  </main>
+
+  <div id="balanceBanner" class="banner"></div>
+  <div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'pokerScorerState_v2';
+let uidCounter = 1;
+let lastResult = null;
+
+const playerList = document.getElementById('playerList');
+const rateMoneyInput = document.getElementById('rateMoney');
+const rateChipsInput = document.getElementById('rateChips');
+const toleranceInput = document.getElementById('tolerance');
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function createPlayerRow(data) {
+  const row = document.createElement('div');
+  row.className = 'p-row';
+  row.dataset.id = data.id;
+  row.innerHTML = `
+    <div class="c-name"><input type="text" class="p-name" value="${escapeHtml(data.name || '')}" placeholder="姓名"></div>
+    <div class="c-hands">
+      <span class="m-label">加买（手）</span>
+      <div class="stepper">
+        <button type="button" class="dec" aria-label="减一手">−</button>
+        <input type="number" class="p-hands" inputmode="numeric" value="${data.hands ?? 0}" min="0" step="1">
+        <button type="button" class="inc" aria-label="加一手">+</button>
+      </div>
+      <div class="buyin">共 <span class="buyin-cell num">0</span> 筹码</div>
+    </div>
+    <div class="c-remain">
+      <span class="m-label">剩余筹码</span>
+      <input type="number" class="p-remaining" inputmode="numeric" value="${data.remaining ?? 0}" min="0" step="1">
+    </div>
+    <div class="c-net"><span class="m-label">净筹码</span><div class="net">-</div></div>
+    <div class="c-money"><span class="m-label">净额</span><div class="money">-</div></div>
+    <div class="c-del"><button type="button" class="btn-remove" title="删除" aria-label="删除">×</button></div>
+  `;
+  const hands = row.querySelector('.p-hands');
+  row.querySelector('.inc').addEventListener('click', () => {
+    hands.value = (parseFloat(hands.value) || 0) + 1;
+    recalculate();
+  });
+  row.querySelector('.dec').addEventListener('click', () => {
+    hands.value = Math.max(0, (parseFloat(hands.value) || 0) - 1);
+    recalculate();
+  });
+  row.querySelector('.btn-remove').addEventListener('click', () => {
+    row.remove();
+    recalculate();
+  });
+  return row;
+}
+
+function addPlayer(data = {}) {
+  const id = data.id || uidCounter++;
+  playerList.appendChild(createPlayerRow({ ...data, id }));
+}
+
+function readPlayers() {
+  return Array.from(playerList.querySelectorAll('.p-row')).map(row => ({
+    id: row.dataset.id,
+    name: row.querySelector('.p-name').value.trim(),
+    hands: parseFloat(row.querySelector('.p-hands').value) || 0,
+    remaining: parseFloat(row.querySelector('.p-remaining').value) || 0,
+  }));
+}
+
+function collectState() {
+  return {
+    rateMoney: parseFloat(rateMoneyInput.value) || 0,
+    rateChips: parseFloat(rateChipsInput.value) || 1,
+    tolerance: parseFloat(toleranceInput.value) || 0,
+    players: readPlayers(),
+  };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState())); } catch (e) {}
+}
+
+function addDefaultPlayers() {
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+}
+
+function loadState() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+  if (!raw) { addDefaultPlayers(); return; }
+  try {
+    const state = JSON.parse(raw);
+    rateMoneyInput.value = state.rateMoney ?? 40;
+    rateChipsInput.value = state.rateChips ?? 2000;
+    toleranceInput.value = state.tolerance ?? 20;
+    (state.players || []).forEach(p => addPlayer(p));
+    uidCounter = Math.max(1, ...((state.players || []).map(p => (parseInt(p.id) || 0) + 1)));
+    if ((state.players || []).length === 0) addDefaultPlayers();
+  } catch (e) {
+    addDefaultPlayers();
+  }
+}
+
+function settleUp(nets) {
+  const creditors = nets
+    .filter(n => n.cents > 0)
+    .map(n => ({ ...n }))
+    .sort((a, b) => b.cents - a.cents);
+  const debtors = nets
+    .filter(n => n.cents < 0)
+    .map(n => ({ ...n, cents: -n.cents }))
+    .sort((a, b) => b.cents - a.cents);
+  const transfers = [];
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const pay = Math.min(debtors[i].cents, creditors[j].cents);
+    if (pay > 0) {
+      transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay / 100 });
+    }
+    debtors[i].cents -= pay;
+    creditors[j].cents -= pay;
+    if (debtors[i].cents <= 0) i++;
+    if (creditors[j].cents <= 0) j++;
+  }
+  return transfers;
+}
+
+function recalculate() {
+  const rateMoney = parseFloat(rateMoneyInput.value) || 0;
+  const rateChips = parseFloat(rateChipsInput.value) || 1;
+  const tolerance = parseFloat(toleranceInput.value) || 0;
+  const perChipValue = rateChips > 0 ? rateMoney / rateChips : 0;
+
+  document.getElementById('hintChips').textContent = rateChips.toLocaleString();
+  document.getElementById('hintMoney').textContent = rateMoney;
+  document.getElementById('perChipValue').textContent = perChipValue.toFixed(4).replace(/\.?0+$/, '') || '0';
+
+  let totalBuyIn = 0;
+  let totalRemaining = 0;
+  const players = [];
+
+  playerList.querySelectorAll('.p-row').forEach(row => {
+    const name = row.querySelector('.p-name').value.trim() || '(未命名)';
+    const extraHands = parseFloat(row.querySelector('.p-hands').value) || 0;
+    const remaining = parseFloat(row.querySelector('.p-remaining').value) || 0;
+    const buyInChips = rateChips + extraHands * rateChips;
+    row.querySelector('.buyin-cell').textContent = buyInChips.toLocaleString();
+    totalBuyIn += buyInChips;
+    totalRemaining += remaining;
+
+    const netChips = remaining - buyInChips;
+    const netMoney = netChips * perChipValue;
+    const cents = Math.round(netMoney * 100);
+    players.push({ row, name, netChips, netMoney, cents });
+  });
+
+  document.getElementById('playerCount').textContent = players.length ? `${players.length} 人` : '';
+  document.getElementById('totalBuyIn').textContent = totalBuyIn.toLocaleString();
+  document.getElementById('totalRemaining').textContent = totalRemaining.toLocaleString();
+  const diff = totalRemaining - totalBuyIn;
+  const diffText = (diff > 0 ? '+' : '') + diff.toLocaleString();
+  const diffEl = document.getElementById('diffValue');
+  diffEl.textContent = diffText;
+
+  const banner = document.getElementById('balanceBanner');
+  const transferSection = document.getElementById('transferSection');
+  const balanced = Math.abs(diff) <= tolerance;
+  diffEl.className = `stat-value ${balanced ? 'positive' : 'negative'}`;
+
+  players.forEach(p => {
+    const cls = balanced ? (p.netChips > 0 ? 'positive' : (p.netChips < 0 ? 'negative' : '')) : 'pending';
+    const net = p.row.querySelector('.net');
+    const money = p.row.querySelector('.money');
+    net.className = `net ${cls}`;
+    money.className = `money ${cls}`;
+    net.textContent = (p.netChips > 0 ? '+' : '') + p.netChips.toLocaleString();
+    money.textContent = (p.netMoney > 0 ? '+' : '') + p.netMoney.toFixed(2);
+  });
+
+  lastResult = null;
+  if (balanced) {
+    banner.className = 'banner ok';
+    banner.textContent = diff === 0
+      ? '✅ 筹码总量完全吻合，可以放心结算。'
+      : `✅ 筹码总量核对通过（差值 ${diffText} 筹码，在容忍范围内）。`;
+
+    const transfers = settleUp(players.map(p => ({ name: p.name, cents: p.cents })));
+    const transferList = document.getElementById('transferList');
+    transferList.innerHTML = '';
+    if (transfers.length === 0) {
+      transferSection.hidden = true;
+    } else {
+      transfers.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'transfer';
+        div.innerHTML = `<span class="who"><b>${escapeHtml(t.from)}</b><span class="arrow">→</span><b>${escapeHtml(t.to)}</b></span><span class="amount">${t.amount.toFixed(2)} 元</span>`;
+        transferList.appendChild(div);
+      });
+      transferSection.hidden = false;
+      lastResult = { players, transfers, rateChips, rateMoney };
+    }
+  } else {
+    banner.className = 'banner bad';
+    banner.textContent = `⚠️ 筹码总量对不上！相差 ${diffText} 筹码，请检查剩余筹码（净额仅供参考）。`;
+    transferSection.hidden = true;
+  }
+
+  saveState();
+}
+
+function buildShareText(r) {
+  const d = new Date();
+  const lines = [`🃏 德扑结算 ${d.getMonth() + 1}/${d.getDate()}`, `1 手 = ${r.rateChips} 筹码 = ${r.rateMoney} 元`, ''];
+  [...r.players].sort((a, b) => b.netMoney - a.netMoney).forEach(p => {
+    lines.push(`${p.name}  ${p.netMoney > 0 ? '+' : ''}${p.netMoney.toFixed(2)} 元`);
+  });
+  lines.push('', '转账：');
+  r.transfers.forEach(t => lines.push(`${t.from} → ${t.to}  ${t.amount.toFixed(2)} 元`));
+  return lines.join('\n');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve, reject) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    ok ? resolve() : reject();
+  });
+}
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  if (!lastResult) return;
+  copyText(buildShareText(lastResult))
+    .then(() => showToast('已复制，可直接粘贴到群里'))
+    .catch(() => showToast('复制失败，请手动截图'));
+});
+
+document.getElementById('addPlayerBtn').addEventListener('click', () => {
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+  recalculate();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('确定要清空所有数据吗？')) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  playerList.innerHTML = '';
+  rateMoneyInput.value = 40;
+  rateChipsInput.value = 2000;
+  toleranceInput.value = 20;
+  addDefaultPlayers();
+  recalculate();
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.closest('#playerList') || e.target === rateMoneyInput || e.target === rateChipsInput || e.target === toleranceInput) {
+    recalculate();
+  }
+});
+
+loadState();
+recalculate();
+</script>
+</body>
+</html>

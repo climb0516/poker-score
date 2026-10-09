@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>德扑计分器</title>
+<style>
+  :root {
+    --page-bg: #f0f3ef;
+    --card-bg: #ffffff;
+    --text-main: #16261c;
+    --text-sub: #6d7b71;
+    --text-faint: #9aa69c;
+    --border: #e4e9e3;
+    --input-bg: #f7f9f6;
+    --felt: #146c43;
+    --felt-dark: #0e4f31;
+    --felt-tint: #e9f5ee;
+    --gold: #b8860b;
+    --gold-tint: #fbf3df;
+    --green: #1e8e3e;
+    --green-tint: #e6f4ea;
+    --red: #d93025;
+    --red-tint: #fdecea;
+    --shadow: 0 2px 10px rgba(20, 40, 30, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page-bg: #101612;
+      --card-bg: #1a221c;
+      --text-main: #eef2ec;
+      --text-sub: #9bab9f;
+      --text-faint: #6d7b71;
+      --border: #2b342d;
+      --input-bg: #222b24;
+      --felt: #2fa86a;
+      --felt-dark: #1f7a4d;
+      --felt-tint: #16291f;
+      --gold: #e0b23b;
+      --gold-tint: #2a2415;
+      --green: #3fbb62;
+      --green-tint: #163825;
+      --red: #ef5b50;
+      --red-tint: #3a1c1a;
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--page-bg);
+    color: var(--text-main);
+    padding: 32px 16px 120px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  .hero { text-align: center; margin-bottom: 28px; }
+  .hero-icon {
+    width: 56px; height: 56px; margin: 0 auto 10px;
+    background: linear-gradient(160deg, var(--felt), var(--felt-dark));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    box-shadow: var(--shadow);
+  }
+  .hero h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 0.2px; }
+  .hero p { margin: 0; color: var(--text-sub); font-size: 13.5px; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .card-icon {
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--felt-tint);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .card-header h2 { font-size: 15px; margin: 0; font-weight: 600; }
+
+  .rate-sentence {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .rate-sentence .pill-input {
+    width: 84px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--felt-dark);
+    background: var(--felt-tint);
+    border: 1px solid transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    .rate-sentence .pill-input { color: var(--gold); }
+  }
+  .rate-hint {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--text-faint);
+  }
+  .rate-hint b { color: var(--text-sub); font-weight: 600; }
+  .tolerance-row {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--text-sub);
+    flex-wrap: wrap;
+  }
+  .tolerance-row .pill-input { width: 64px; }
+
+  input[type="number"], input[type="text"] {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 14px;
+    width: 90px;
+    background: var(--input-bg);
+    color: var(--text-main);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="number"]:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: var(--felt);
+    box-shadow: 0 0 0 3px var(--felt-tint);
+  }
+  input[type="text"] { width: 96px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 520px; table-layout: fixed; }
+  .buyin-cell, .net-cell, .net-money-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--text-faint); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+  td { vertical-align: middle; }
+  #playerTbody tr:hover { background: var(--felt-tint); }
+  .buyin-cell { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+  .compose-cell { padding-top: 8px; padding-bottom: 8px; white-space: normal; }
+  .compose-formula {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+  .compose-fixed {
+    font-weight: 600;
+    color: var(--text-sub);
+    background: var(--input-bg);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .compose-op { color: var(--text-faint); }
+  .compose-unit { color: var(--text-faint); font-size: 11px; }
+  .compose-total {
+    margin-top: 4px;
+    display: inline-block;
+    font-size: 12px;
+    color: var(--text-sub);
+    background: var(--input-bg);
+    padding: 2px 10px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .compose-total .buyin-cell { color: inherit; font-weight: 600; }
+  .th-main { display: block; }
+  .th-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--text-faint);
+    opacity: 0.85;
+  }
+  input.p-name { width: 64px; text-align: center; }
+  .compose-formula input.p-hands {
+    background: var(--gold-tint);
+    border-color: transparent;
+  }
+  input.p-hands {
+    width: 37px;
+    padding-left: 4px;
+    padding-right: 4px;
+    -moz-appearance: textfield;
+  }
+  input.p-hands::-webkit-outer-spin-button,
+  input.p-hands::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .p-hands { text-align: center; }
+  .p-remaining { text-align: center; }
+  td .p-remaining {
+    background: var(--gold-tint);
+    border-color: transparent;
+  }
+  .net-cell, .net-money-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .net-cell.pending, .net-money-cell.pending {
+    color: var(--text-faint);
+    font-weight: 500;
+    font-style: italic;
+  }
+  .table-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-secondary { background: var(--felt-tint); color: var(--felt-dark); margin-top: 12px; }
+  .btn-secondary:hover { background: var(--felt); color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .btn-secondary { color: var(--felt); }
+    .btn-secondary:hover { background: var(--felt); color: #08150e; }
+  }
+  .btn-remove {
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    font-size: 17px;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .btn-remove:hover { color: var(--red); background: var(--red-tint); }
+
+  .check-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-tile {
+    background: var(--input-bg);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-tile .stat-label { font-size: 11.5px; color: var(--text-faint); margin-bottom: 4px; }
+  .stat-tile .stat-value { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .banner {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 720px;
+    padding: 14px 18px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 -6px 20px rgba(20, 40, 30, 0.14);
+    z-index: 50;
+  }
+  .banner:empty { display: none; }
+  .banner.ok { background: var(--green-tint); color: var(--green); }
+  .banner.bad { background: var(--red-tint); color: var(--red); }
+
+  .positive { color: var(--green); font-weight: 700; }
+  .negative { color: var(--red); font-weight: 700; }
+
+  #transferList { list-style: none; padding: 0; margin: 0; }
+  #transferList li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--input-bg);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  #transferList li:last-child { margin-bottom: 0; }
+  #transferList li b { color: var(--felt-dark); }
+  @media (prefers-color-scheme: dark) {
+    #transferList li b { color: var(--gold); }
+  }
+  #transferList li .amount { font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .footer-actions { text-align: center; margin-top: 24px; }
+  .btn-ghost-danger {
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 10px;
+  }
+  .btn-ghost-danger:hover { color: var(--red); }
+
+  @media (max-width: 480px) {
+    .check-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <div class="hero-icon">🃏</div>
+    <h1>德扑计分器</h1>
+    <p>记录买入 · 核对筹码 · 一键算出输赢</p>
+  </div>
+
+  <section class="card">
+    <div class="card-header"><span class="card-icon">💱</span><h2>汇率设置</h2></div>
+    <div class="rate-sentence">
+      1 手 = <input id="rateChips" class="pill-input" type="number" inputmode="numeric" value="2000" min="1" step="1"> 筹码 =
+      <input id="rateMoney" class="pill-input" type="number" inputmode="decimal" value="40" min="0" step="0.01"> 元
+    </div>
+    <div class="rate-hint">
+      确认：1 手 = <b id="hintChips">2000</b> 筹码 = <b id="hintMoney">40</b> 元，每筹码约 <b id="perChipValue">0.02</b> 元
+    </div>
+    <div class="tolerance-row">
+      ⚖️ 误差容忍 <input id="tolerance" class="pill-input" type="number" inputmode="numeric" value="20" min="0" step="1"> 筹码（总量偏差在此范围内视为基本平账）
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-icon">👥</span><h2>玩家记账</h2></div>
+    <div class="table-wrap">
+      <table id="playerTable">
+        <colgroup>
+          <col style="width:16%">
+          <col style="width:26%">
+          <col style="width:18%">
+          <col style="width:16%">
+          <col style="width:18%">
+          <col style="width:6%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>姓名</th>
+            <th><span class="th-main">买入构成</span><span class="th-sub">初始 + 买入 = 合计筹码</span></th>
+            <th>剩余筹码</th>
+            <th>净筹码</th>
+            <th>净额（元）</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="playerTbody"></tbody>
+      </table>
+    </div>
+    <p class="table-note">净筹码 / 净额为实时计算，平账校验通过前仅供参考</p>
+    <button id="addPlayerBtn" class="btn btn-secondary">+ 添加玩家</button>
+  </section>
+
+  <section class="card" id="checkSection">
+    <div class="card-header"><span class="card-icon">✅</span><h2>平账校验</h2></div>
+    <div class="check-grid">
+      <div class="stat-tile"><div class="stat-label">总买入筹码</div><div class="stat-value" id="totalBuyIn">0</div></div>
+      <div class="stat-tile"><div class="stat-label">总剩余筹码</div><div class="stat-value" id="totalRemaining">0</div></div>
+      <div class="stat-tile"><div class="stat-label">差值</div><div class="stat-value" id="diffValue">0</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="transferSection" style="display:none;">
+    <div class="card-header"><span class="card-icon">🔁</span><h2>转账建议（最少笔数）</h2></div>
+    <ul id="transferList"></ul>
+  </section>
+
+  <div class="footer-actions">
+    <button id="clearBtn" class="btn-ghost-danger">清空重来</button>
+  </div>
+</div>
+
+<div id="balanceBanner" class="banner"></div>
+
+<script>
+const STORAGE_KEY = 'pokerScorerState_v2';
+let uidCounter = 1;
+
+const playerTbody = document.getElementById('playerTbody');
+const rateMoneyInput = document.getElementById('rateMoney');
+const rateChipsInput = document.getElementById('rateChips');
+const toleranceInput = document.getElementById('tolerance');
+
+function createPlayerRow(data) {
+  const tr = document.createElement('tr');
+  tr.dataset.id = data.id;
+  tr.innerHTML = `
+    <td><input type="text" class="p-name" value="${escapeHtml(data.name || '')}" placeholder="姓名"></td>
+    <td class="compose-cell">
+      <div class="compose-formula">
+        <span class="compose-fixed">1<span class="compose-unit">手</span></span>
+        <span class="compose-op">+</span>
+        <input type="number" class="p-hands" inputmode="numeric" value="${data.hands ?? 0}" min="0" step="1">
+        <span class="compose-unit">手</span>
+      </div>
+      <div class="compose-total">= <span class="buyin-cell">0</span></div>
+    </td>
+    <td><input type="number" class="p-remaining" inputmode="numeric" value="${data.remaining ?? 0}" min="0" step="1"></td>
+    <td class="net-cell">-</td>
+    <td class="net-money-cell">-</td>
+    <td><button class="btn-remove" title="删除">×</button></td>
+  `;
+  tr.querySelector('.btn-remove').addEventListener('click', () => {
+    tr.remove();
+    recalculate();
+  });
+  return tr;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function addPlayer(data = {}) {
+  const id = data.id || uidCounter++;
+  const row = createPlayerRow({ ...data, id });
+  playerTbody.appendChild(row);
+}
+
+function readPlayers() {
+  return Array.from(playerTbody.querySelectorAll('tr')).map(tr => ({
+    id: tr.dataset.id,
+    name: tr.querySelector('.p-name').value.trim(),
+    hands: parseFloat(tr.querySelector('.p-hands').value) || 0,
+    remaining: parseFloat(tr.querySelector('.p-remaining').value) || 0,
+  }));
+}
+
+function collectState() {
+  return {
+    rateMoney: parseFloat(rateMoneyInput.value) || 0,
+    rateChips: parseFloat(rateChipsInput.value) || 1,
+    tolerance: parseFloat(toleranceInput.value) || 0,
+    players: readPlayers(),
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
+}
+
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    addPlayer({ name: '', hands: 0, remaining: 0 });
+    addPlayer({ name: '', hands: 0, remaining: 0 });
+    return;
+  }
+  try {
+    const state = JSON.parse(raw);
+    rateMoneyInput.value = state.rateMoney ?? 40;
+    rateChipsInput.value = state.rateChips ?? 2000;
+    toleranceInput.value = state.tolerance ?? 20;
+    (state.players || []).forEach(p => addPlayer(p));
+    uidCounter = Math.max(1, ...((state.players || []).map(p => (parseInt(p.id) || 0) + 1)));
+    if ((state.players || []).length === 0) {
+      addPlayer({ name: '', hands: 0, remaining: 0 });
+      addPlayer({ name: '', hands: 0, remaining: 0 });
+    }
+  } catch (e) {
+    addPlayer({ name: '', hands: 0, remaining: 0 });
+    addPlayer({ name: '', hands: 0, remaining: 0 });
+  }
+}
+
+function settleUp(nets) {
+  const creditors = nets
+    .filter(n => n.cents > 0)
+    .map(n => ({ ...n }))
+    .sort((a, b) => b.cents - a.cents);
+  const debtors = nets
+    .filter(n => n.cents < 0)
+    .map(n => ({ ...n, cents: -n.cents }))
+    .sort((a, b) => b.cents - a.cents);
+  const transfers = [];
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const pay = Math.min(debtors[i].cents, creditors[j].cents);
+    if (pay > 0) {
+      transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay / 100 });
+    }
+    debtors[i].cents -= pay;
+    creditors[j].cents -= pay;
+    if (debtors[i].cents <= 0) i++;
+    if (creditors[j].cents <= 0) j++;
+  }
+  return transfers;
+}
+
+function recalculate() {
+  const rateMoney = parseFloat(rateMoneyInput.value) || 0;
+  const rateChips = parseFloat(rateChipsInput.value) || 1;
+  const tolerance = parseFloat(toleranceInput.value) || 0;
+  const perChipValue = rateChips > 0 ? rateMoney / rateChips : 0;
+
+  document.getElementById('hintChips').textContent = rateChips.toLocaleString();
+  document.getElementById('hintMoney').textContent = rateMoney;
+  document.getElementById('perChipValue').textContent = perChipValue.toFixed(4).replace(/\.?0+$/, '') || '0';
+
+  let totalBuyIn = 0;
+  let totalRemaining = 0;
+  const players = [];
+
+  playerTbody.querySelectorAll('tr').forEach(tr => {
+    const name = tr.querySelector('.p-name').value.trim() || '(未命名)';
+    const extraHands = parseFloat(tr.querySelector('.p-hands').value) || 0;
+    const remaining = parseFloat(tr.querySelector('.p-remaining').value) || 0;
+    const buyInChips = rateChips + extraHands * rateChips;
+    tr.querySelector('.buyin-cell').textContent = buyInChips.toLocaleString();
+    totalBuyIn += buyInChips;
+    totalRemaining += remaining;
+
+    const netChips = remaining - buyInChips;
+    const netMoney = netChips * perChipValue;
+    const cents = Math.round(netMoney * 100);
+    players.push({ tr, name, netChips, netMoney, cents });
+  });
+
+  document.getElementById('totalBuyIn').textContent = totalBuyIn.toLocaleString();
+  document.getElementById('totalRemaining').textContent = totalRemaining.toLocaleString();
+  const diff = totalRemaining - totalBuyIn;
+  const diffText = (diff > 0 ? '+' : '') + diff.toLocaleString();
+  const diffEl = document.getElementById('diffValue');
+  diffEl.textContent = diffText;
+
+  const banner = document.getElementById('balanceBanner');
+  const transferSection = document.getElementById('transferSection');
+  const balanced = Math.abs(diff) <= tolerance;
+  diffEl.className = `stat-value ${balanced ? 'positive' : 'negative'}`;
+
+  players.forEach(p => {
+    const netCell = p.tr.querySelector('.net-cell');
+    const netMoneyCell = p.tr.querySelector('.net-money-cell');
+    const cls = balanced ? (p.netChips > 0 ? 'positive' : (p.netChips < 0 ? 'negative' : '')) : 'pending';
+    netCell.className = `net-cell ${cls}`;
+    netMoneyCell.className = `net-money-cell ${cls}`;
+    netCell.textContent = (p.netChips > 0 ? '+' : '') + p.netChips.toLocaleString();
+    netMoneyCell.textContent = (p.netMoney > 0 ? '+' : '') + p.netMoney.toFixed(2) + ' 元';
+  });
+
+  if (balanced) {
+    banner.className = 'banner ok';
+    banner.textContent = diff === 0
+      ? '✅ 筹码总量完全吻合，可以放心结算。'
+      : `✅ 筹码总量核对通过（差值 ${diffText} 筹码，在容忍范围内）。`;
+
+    const transfers = settleUp(players.map(p => ({ name: p.name, cents: p.cents })));
+    const transferList = document.getElementById('transferList');
+    transferList.innerHTML = '';
+    if (transfers.length === 0) {
+      transferSection.style.display = 'none';
+    } else {
+      transfers.forEach(t => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span><b>${escapeHtml(t.from)}</b> 付给 <b>${escapeHtml(t.to)}</b></span><span class="amount">${t.amount.toFixed(2)} 元</span>`;
+        transferList.appendChild(li);
+      });
+      transferSection.style.display = '';
+    }
+  } else {
+    banner.className = 'banner bad';
+    banner.textContent = `⚠️ 筹码总量对不上！相差 ${diffText} 筹码，请检查是否有人算错剩余筹码（下方净额仅供参考）。`;
+    transferSection.style.display = 'none';
+  }
+
+  saveState();
+}
+
+document.getElementById('addPlayerBtn').addEventListener('click', () => {
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+  recalculate();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('确定要清空所有数据吗？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  playerTbody.innerHTML = '';
+  rateMoneyInput.value = 40;
+  rateChipsInput.value = 2000;
+  toleranceInput.value = 20;
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+  addPlayer({ name: '', hands: 0, remaining: 0 });
+  recalculate();
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.closest('#playerTable') || e.target === rateMoneyInput || e.target === rateChipsInput || e.target === toleranceInput) {
+    recalculate();
+  }
+});
+
+loadState();
+recalculate();
+</script>
+</body>
+</html>
