@@ -155,15 +155,44 @@
     input:focus { outline: none; border-color: var(--felt); box-shadow: 0 0 0 3px var(--felt-bg); background: var(--card); }
     input[type="number"] { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 
-    /* ── 汇率：三格并排 ── */
-    .rate-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 22px 18px; }
-    .rate-item { background: var(--card-2); border-radius: 14px; padding: 12px 14px; }
-    .rate-item label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 8px; }
-    .rate-item .field { display: flex; align-items: center; gap: 8px; }
-    .rate-item .field span { font-size: 14px; color: var(--text-3); flex: none; }
-    .rate-item input { background: var(--card); font-size: 18px; }
-    .rate-hint { font-size: 13.5px; color: var(--text-2); padding: 12px 22px; border-top: 0.5px solid var(--line); }
-    .rate-hint b { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+    /* ── 汇率：等式 1 手 = 筹码 = 元 ── */
+    .rate-eq {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      padding: 8px 22px 6px;
+    }
+    .eq-op { font-size: 30px; font-weight: 300; color: var(--text-3); line-height: 1; }
+    .eq-box {
+      display: flex; align-items: center; gap: 6px;
+      border-radius: 16px; padding: 10px 16px; height: 64px;
+    }
+    .eq-hand {
+      background: linear-gradient(160deg, var(--felt-1), var(--felt-2));
+      color: #fff; font-size: 24px; font-weight: 700; padding: 10px 22px;
+    }
+    .eq-chips { background: var(--gold-bg); color: var(--gold); }
+    .eq-money { background: var(--green-bg); color: var(--green); }
+    .eq-box input {
+      width: 110px; background: transparent !important; border: none;
+      font-size: 28px; font-weight: 700; color: inherit; padding: 4px 0;
+      box-shadow: none !important;
+    }
+    .eq-box input:focus { background: var(--card) !important; border-radius: 8px; }
+    .eq-money input { width: 80px; text-align: left; }
+    .eq-pre { font-size: 22px; font-weight: 700; }
+    .eq-unit { font-size: 14px; font-weight: 600; opacity: 0.8; }
+    .rate-per {
+      text-align: center; font-size: 13.5px; color: var(--text-2);
+      padding: 4px 22px 18px;
+    }
+    .rate-per b { color: var(--text-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tol-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 22px; border-top: 0.5px solid var(--line);
+    }
+    .tol-row label { flex: 1; font-size: 15px; }
+    .tol-row label small { display: block; font-size: 12.5px; color: var(--text-3); }
+    .tol-row input { width: 84px; flex: none; }
+    .tol-row .unit { font-size: 14px; color: var(--text-3); }
 
     /* ── 玩家记账 ── */
     .p-head, .p-row {
@@ -352,11 +381,15 @@
       .hero-stat { padding: 12px 4px; }
       .hero-stat .v { font-size: 20px; }
       .card-head { padding: 16px 16px 12px; }
-      .rate-grid { grid-template-columns: 1fr; gap: 8px; padding: 0 16px 14px; }
-      .rate-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
-      .rate-item label { margin: 0; font-size: 14px; color: var(--text-1); }
-      .rate-item .field { width: 150px; }
-      .rate-hint, .note { padding-left: 16px; padding-right: 16px; }
+      .rate-eq { gap: 6px; padding: 4px 12px 4px; }
+      .eq-op { font-size: 22px; }
+      .eq-box { height: 54px; padding: 6px 10px; border-radius: 13px; gap: 3px; }
+      .eq-hand { font-size: 18px; padding: 6px 12px; }
+      .eq-box input { font-size: 21px; width: 64px; }
+      .eq-money input { width: 44px; }
+      .eq-pre { font-size: 17px; }
+      .eq-unit { font-size: 12px; }
+      .rate-per, .tol-row, .note { padding-left: 16px; padding-right: 16px; }
       .p-head { display: none; }
       .p-row {
         grid-template-columns: repeat(4, 1fr);
@@ -419,22 +452,27 @@
   <main class="container">
     <section class="card">
       <div class="card-head"><h2><span class="ic">¥</span>汇率</h2></div>
-      <div class="rate-grid">
-        <div class="rate-item">
-          <label for="rateChips">1 手筹码</label>
-          <div class="field"><input id="rateChips" type="number" inputmode="numeric" value="2000" min="1" step="1"><span>筹码</span></div>
-        </div>
-        <div class="rate-item">
-          <label for="rateMoney">1 手金额</label>
-          <div class="field"><input id="rateMoney" type="number" inputmode="decimal" value="40" min="0" step="0.01"><span>元</span></div>
-        </div>
-        <div class="rate-item">
-          <label for="tolerance">误差容忍</label>
-          <div class="field"><input id="tolerance" type="number" inputmode="numeric" value="20" min="0" step="1"><span>筹码</span></div>
-        </div>
+      <div class="rate-eq">
+        <div class="eq-box eq-hand">1 手</div>
+        <span class="eq-op">=</span>
+        <label class="eq-box eq-chips" title="1 手对应的筹码数">
+          <input id="rateChips" type="number" inputmode="numeric" value="2000" min="1" step="1" aria-label="1 手筹码">
+          <span class="eq-unit">筹码</span>
+        </label>
+        <span class="eq-op">=</span>
+        <label class="eq-box eq-money" title="1 手对应的金额">
+          <span class="eq-pre">¥</span>
+          <input id="rateMoney" type="number" inputmode="decimal" value="40" min="0" step="0.01" aria-label="1 手金额">
+          <span class="eq-unit">元</span>
+        </label>
       </div>
-      <div class="rate-hint">
-        1 手 = <b id="hintChips">2000</b> 筹码 = <b id="hintMoney">40</b> 元，每筹码约 <b id="perChipValue">0.02</b> 元；总量偏差在容忍范围内视为平账
+      <div class="rate-per">
+        每个筹码 ≈ <b>¥<span id="perChipValue">0.02</span></b>（自动换算）<span hidden id="hintChips"></span><span hidden id="hintMoney"></span>
+      </div>
+      <div class="tol-row">
+        <label for="tolerance">误差容忍<small>总量偏差在此范围内视为平账</small></label>
+        <input id="tolerance" type="number" inputmode="numeric" value="20" min="0" step="1">
+        <span class="unit">筹码</span>
       </div>
     </section>
 
