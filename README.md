@@ -28,6 +28,62 @@
 
 ---
 
+## 技术架构
+
+纯前端单文件，没有后端、没有第三方库、没有定时任务；数据只存在本机浏览器。
+
+```
+index.html（HTML + CSS + 原生 JS，无外部依赖，favicon 也是内嵌 SVG）
+  ↓ 页面加载：loadState() 从 localStorage 读上次的状态（没有就建 2 个空玩家）
+  ↓ 任何输入（汇率 / 误差容忍 / 玩家行的 input 事件、+ / − / × 按钮）
+  ↓ recalculate()
+  │    ├─ 每筹码价值、每人买入合计 / 净筹码 / 净额（元 → 分取整）
+  │    ├─ 平账校验：|总剩余 − 总买入| ≤ 误差容忍
+  │    ├─ 平账 → settleUp() 贪心配对出转账单；不平 → 结算单显示空状态和差值
+  │    └─ saveState() 写回 localStorage
+  ↓
+「复制结算」：buildShareText() → copyText()（navigator.clipboard，非安全上下文时退回 textarea + execCommand）
+「清空重来」：confirm 后删除 localStorage，恢复默认汇率 1 手 = 2000 筹码 = ¥40、误差容忍 20
+       ↓
+GitHub Pages（仓库 climb0516/poker-score）：push 即发布，无 workflow
+```
+
+---
+
+## 数据结构
+
+localStorage，key 为 `pokerScorerState_v2`（微信小程序版用 `wx.setStorageSync` 存同样的 key 和结构）：
+
+```
+{
+  "rateMoney": 40,        1 手金额（元），默认 40
+  "rateChips": 2000,      1 手筹码，默认 2000
+  "tolerance": 20,        误差容忍（筹码），默认 20
+  "players": [
+    {
+      "id": "1",          行编号（新增玩家时 uidCounter 自增）
+      "name": "老王",
+      "hands": 2,         加买手数（不含初始 1 手）
+      "remaining": 9800   剩余筹码
+    }
+  ]
+}
+```
+
+净筹码、净额、转账单都不存，每次由 `recalculate()` 现算。
+
+---
+
+## 前端
+
+- **技术栈**：原生 HTML / CSS / JS，单文件，无构建、无框架、无 CDN
+- **页面结构**：顶部汇总（人数、总买入金额、平账状态）→ 汇率等式卡片（1 手 = [筹码] = [¥金额]，下方显示每筹码价值）+ 误差容忍 → 玩家列表（`createPlayerRow()` 生成每行：姓名、初始 1 手、加买步进器、买入合计、剩余筹码、净筹码、净额胶囊、删除）→ 合计行 + 平账提示条 → 结算单（转账列表、笔数、合计、复制按钮）
+- **核心函数**：`recalculate()`（全部计算和渲染）、`settleUp(nets)`（最少笔数转账）、`buildShareText()`（复制文字）、`loadState()` / `saveState()` / `collectState()`（本地存储）
+- **适配**：电脑端表格布局；`@media (max-width: 720px)` 手机端每个玩家一张卡片；`prefers-color-scheme: dark` 跟随系统深色
+- **kit 组件**：未使用
+
+---
+
 ## 使用流程
 
 1. **开局设汇率**：在等式「1 手 = [筹码] = [¥金额]」的两个框里填数，比如 1 手 = 2000 筹码 = ¥40；下方会显示每个筹码 ≈ ¥0.02
@@ -40,6 +96,8 @@
 ---
 
 ## 计算规则
+
+都在 `recalculate()` 里，每次输入都重算一遍：
 
 ```
 每筹码价值 = 1 手金额 ÷ 1 手筹码
@@ -72,7 +130,7 @@
 
 ## 转账算法
 
-目标是让转账笔数尽量少：
+函数 `settleUp(nets)`，在平账通过时由 `recalculate()` 调用。目标是让转账笔数尽量少：
 
 1. 把每人净额换算成"分"（整数），避免小数相加出现 0.1 + 0.2 ≠ 0.3 这类误差
 2. 赢家（净额 > 0）、输家（净额 < 0）各自按金额从大到小排序
@@ -144,6 +202,7 @@ Tom  0.00 元
 index.html              网页（单文件，无外部依赖）
 screenshot-desktop.png  README 截图
 德扑计分器.html          原始版本，保留备查
+miniprogram/             微信小程序版（同样的计算和存储 key），只在本地，被 .gitignore 挡住
 ```
 
 ## 本地运行
