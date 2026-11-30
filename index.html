@@ -32,6 +32,12 @@
       --red: #d11a2a;
       --red-bg: rgba(255,59,48,0.11);
       --field: #f0f1ee;
+      /* 输赢色：中国习惯红赢绿输。只用于输赢；平账对错仍用 --green / --red。
+         引用 --red / --green，深色模式自动跟随 */
+      --win: var(--red);
+      --win-bg: var(--red-bg);
+      --lose: var(--green);
+      --lose-bg: var(--green-bg);
       --shadow: 0 1px 2px rgba(20,40,30,0.04), 0 6px 24px rgba(20,40,30,0.06);
     }
     @media (prefers-color-scheme: dark) {
@@ -197,13 +203,13 @@
     /* ── 玩家记账 ── */
     .p-head, .p-row {
       display: grid;
-      grid-template-columns: 1.25fr 0.8fr 1.45fr 0.95fr 1.2fr 0.95fr 1.15fr 28px;
+      grid-template-columns: 1.25fr 0.8fr 1.45fr 0.95fr 1.2fr 1.3fr 28px;
       align-items: center;
       gap: 10px;
       padding: 0 14px 0 22px;
     }
     .p-head {
-      font-size: 12px; font-weight: 600; color: var(--text-3);
+      font-size: 12px; font-weight: 600; color: var(--text-1);
       text-align: center;
       background: var(--card-2);
       border-top: 0.5px solid var(--line);
@@ -211,15 +217,15 @@
       padding-top: 9px; padding-bottom: 9px;
     }
     .p-head > span:first-child { text-align: left; }
-    .p-head .sub { display: block; font-weight: 400; font-size: 10.5px; margin-top: 1px; }
+    .p-head .sub { display: block; font-weight: 400; font-size: 10.5px; margin-top: 1px; color: var(--text-3); }
     .p-row { padding-top: 12px; padding-bottom: 12px; position: relative; }
     .p-row + .p-row { border-top: 0.5px solid var(--line); }
     .p-row::before {
       content: ''; position: absolute; left: 0; top: 14px; bottom: 14px;
       width: 3px; border-radius: 0 3px 3px 0; background: transparent;
     }
-    .p-row.win::before { background: var(--green); }
-    .p-row.lose::before { background: var(--red); }
+    .p-row.win::before { background: var(--win); }
+    .p-row.lose::before { background: var(--lose); }
     .m-label { display: none; }
     .p-name { font-weight: 600; }
 
@@ -242,7 +248,9 @@
     .stepper button:active { transform: scale(0.9); }
     .stepper input { width: 46px; flex: none; padding-left: 2px; padding-right: 2px; }
     .total { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
-    .p-remaining { background: var(--gold-bg) !important; color: var(--gold) !important; }
+    .p-remaining { background: var(--gold-bg) !important; color: var(--text-1) !important; }
+    /* 0 手（没加买）灰色，有加买的行更醒目 */
+    .p-hands.zero { color: var(--text-3); font-weight: 400; }
     .p-remaining:focus { background: var(--card) !important; }
 
     .net { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -252,11 +260,14 @@
       font-weight: 700; font-size: 14.5px; font-variant-numeric: tabular-nums;
       background: var(--card-2); color: var(--text-2);
     }
-    .c-money { text-align: center; }
-    .positive { color: var(--green); }
-    .negative { color: var(--red); }
-    .pill.positive { background: var(--green-bg); }
-    .pill.negative { background: var(--red-bg); }
+    .c-result { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .positive { color: var(--win); }
+    .negative { color: var(--lose); }
+    .pill.positive { background: var(--win-bg); }
+    .pill.negative { background: var(--lose-bg); }
+    /* 平账差值表示对 / 错，不是输赢 */
+    .check-item .v.ok { color: var(--green); }
+    .check-item .v.bad { color: var(--red); }
     .pending { color: var(--text-3) !important; font-style: italic; font-weight: 500 !important; }
     .pill.pending { background: var(--card-2); }
 
@@ -294,37 +305,36 @@
 
     /* ── 结算单（收据） ── */
     .receipt { position: relative; }
-    .receipt-head {
-      text-align: center; padding: 22px 22px 14px;
-      border-bottom: 1.5px dashed var(--line);
-    }
-    .receipt-head .t { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
-    .receipt-head .d { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
-    .receipt-head .btn-copy { position: absolute; right: 18px; top: 20px; }
+    .receipt-head { padding-bottom: 12px; border-bottom: 1.5px dashed var(--line); }
+    .receipt-head .card-head { padding-bottom: 2px; }
+    /* 日期和标题文字对齐：卡片内边距 22 + 图标 30 + 间距 10 */
+    .receipt-head .d { font-size: 12.5px; color: var(--text-3); padding-left: 62px; }
+    /* 转账行：名字向中间靠拢，金额居中，上方「付给」写明方向 */
     .transfer {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-      padding: 14px 22px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+      padding: 12px 22px;
     }
     .transfer + .transfer { border-top: 0.5px dashed var(--line); }
-    .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .who.to { justify-content: flex-end; }
-    .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+    .who.to { justify-content: flex-start; }
+    .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 8em; }
     .avatar {
-      flex: none; width: 32px; height: 32px; border-radius: 50%;
+      flex: none; width: 24px; height: 24px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: 700; color: #fff;
+      font-size: 12px; font-weight: 700; color: #fff;
     }
-    .avatar.from { background: var(--red); }
-    .avatar.to { background: var(--green); }
-    .flow { display: flex; flex-direction: column; align-items: center; min-width: 110px; }
-    .flow .amt { font-weight: 800; font-size: 18px; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .avatar.from { background: var(--lose); }
+    .avatar.to { background: var(--win); }
+    .flow { display: flex; flex-direction: column; align-items: center; min-width: 100px; }
+    .flow .verb { font-size: 11px; color: var(--text-3); line-height: 1.2; }
+    .flow .amt { font-weight: 800; font-size: 17px; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .flow .arr {
-      width: 100%; height: 2px; margin-top: 3px; position: relative;
-      background: linear-gradient(90deg, var(--red), var(--green)); border-radius: 2px; opacity: 0.6;
+      width: calc(100% - 8px); margin-right: 8px; height: 3px; margin-top: 3px; position: relative;
+      background: var(--text-3); border-radius: 3px;
     }
     .flow .arr::after {
-      content: ''; position: absolute; right: -2px; top: -4px;
-      border-left: 7px solid var(--green); border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+      content: ''; position: absolute; right: -8px; top: -4.5px;
+      border-left: 9px solid var(--text-3); border-top: 6px solid transparent; border-bottom: 6px solid transparent;
     }
     .receipt-foot {
       display: flex; justify-content: space-between;
@@ -345,6 +355,21 @@
     .receipt-empty .et { font-size: 16px; font-weight: 600; color: var(--text-2); margin-top: 10px; }
     .receipt-empty .es { font-size: 13px; margin-top: 4px; }
 
+    /* ── 本局榜单 ── */
+    .rank-row { display: flex; align-items: center; gap: 12px; padding: 9px 22px; }
+    .rank-row:last-child { padding-bottom: 18px; }
+    .rank-no { flex: none; width: 28px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-3); }
+    .rank-no .medal { font-size: 20px; line-height: 1; }
+    .rank-name { flex: none; width: 7em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-track { flex: 1; min-width: 0; height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+    .rank-bar { height: 100%; border-radius: 4px; }
+    .rank-bar.win { background: var(--win); }
+    .rank-bar.lose { background: var(--lose); }
+    .rank-bar.even { width: 2px !important; background: var(--text-3); }
+    .rank-row .pill { flex: none; min-width: 96px; }
+    /* 没平账：整张榜单灰掉 */
+    .rank-pending .rank-bar.win, .rank-pending .rank-bar.lose { background: var(--text-3); opacity: 0.5; }
+    .rank-pending .rank-name { color: var(--text-3); }
     /* ── 底部状态条 / Toast ── */
     .banner {
       position: fixed; z-index: 50;
@@ -401,7 +426,7 @@
         grid-template-areas:
           "name   name   name  name"
           "init   hands  hands total"
-          "remain remain net   money";
+          "remain remain result result";
         gap: 10px 8px;
         padding: 14px 16px;
       }
@@ -412,8 +437,7 @@
       .c-hands { grid-area: hands; }
       .c-total { grid-area: total; }
       .c-remain { grid-area: remain; }
-      .c-net { grid-area: net; }
-      .c-money { grid-area: money; }
+      .c-result { grid-area: result; }
       .c-del { position: absolute; right: 12px; top: 18px; }
       .m-label { display: block; font-size: 11.5px; color: var(--text-3); text-align: center; margin-bottom: 4px; }
       .init { padding: 3px 2px; }
@@ -421,7 +445,7 @@
       .stepper { gap: 4px; }
       .stepper input { width: 42px; }
       .total { padding: 6px 0; }
-      .net { font-size: 14px; padding: 6px 0; }
+      .net { font-size: 14px; }
       .pill { min-width: 0; width: 100%; font-size: 13.5px; padding: 6px 4px; }
       .add-row { padding: 14px 16px; }
       .check-item { padding: 4px 6px 16px; }
@@ -429,8 +453,12 @@
       .transfer { padding: 14px 16px; gap: 8px; }
       .flow { min-width: 80px; }
       .flow .amt { font-size: 16px; }
-      .avatar { width: 28px; height: 28px; font-size: 13px; }
-      .receipt-head .btn-copy { position: static; margin-top: 10px; }
+      .avatar { width: 22px; height: 22px; font-size: 11px; }
+      .receipt-head .d { padding-left: 56px; }
+      .rank-row { padding: 8px 16px; gap: 8px; }
+      .rank-row:last-child { padding-bottom: 16px; }
+      .rank-name { width: 4.5em; }
+      .rank-row .pill { width: auto; min-width: 84px; }
       .receipt-foot { padding-left: 16px; padding-right: 16px; }
     }
   </style>
@@ -490,8 +518,7 @@
         <span>加买<span class="sub">手</span></span>
         <span>买入合计<span class="sub">筹码</span></span>
         <span>剩余筹码</span>
-        <span>净筹码</span>
-        <span>净额<span class="sub">元</span></span>
+        <span>输赢<span class="sub">净筹码 / 净额(元)</span></span>
         <span></span>
       </div>
       <div id="playerList"></div>
@@ -510,12 +537,16 @@
 
     <section class="card receipt" id="transferSection">
       <div class="receipt-head">
-        <div class="t">结 算 单</div>
+        <div class="card-head"><h2><span class="ic">⇄</span>结算单</h2><button id="copyBtn" class="btn-copy">复制结算</button></div>
         <div class="d" id="receiptDate"></div>
-        <button id="copyBtn" class="btn-copy">复制结算</button>
       </div>
       <div id="transferList"></div>
       <div class="receipt-foot"><span>按最少转账笔数计算</span><span>共 <b id="transferCount">0</b> 笔 · 合计 <b id="transferSum">0</b> 元</span></div>
+    </section>
+
+    <section class="card" id="rankSection">
+      <div class="card-head"><h2><span class="ic">🏆</span>本局榜单</h2><span class="aside" id="rankAside"></span></div>
+      <div id="rankList"></div>
     </section>
 
     <footer>数据仅保存在本机浏览器 · 不上传任何服务器</footer>
@@ -557,8 +588,7 @@ function createPlayerRow(data) {
     </div>
     <div class="c-total"><span class="m-label">买入合计</span><div class="total buyin-cell">0</div></div>
     <div class="c-remain"><span class="m-label">剩余筹码</span><input type="number" class="p-remaining" inputmode="numeric" value="${data.remaining ?? 0}" min="0" step="1"></div>
-    <div class="c-net"><span class="m-label">净筹码</span><div class="net">-</div></div>
-    <div class="c-money"><span class="m-label">净额（元）</span><span class="pill money">-</span></div>
+    <div class="c-result"><span class="m-label">输赢</span><div class="net">-</div><span class="pill money">-</span></div>
     <div class="c-del"><button type="button" class="btn-remove" title="删除" aria-label="删除">×</button></div>
   `;
   const hands = row.querySelector('.p-hands');
@@ -673,6 +703,7 @@ function recalculate() {
     const extraHands = parseFloat(row.querySelector('.p-hands').value) || 0;
     const remaining = parseFloat(row.querySelector('.p-remaining').value) || 0;
     const buyInChips = rateChips + extraHands * rateChips;
+    row.querySelector('.p-hands').classList.toggle('zero', extraHands === 0);
     row.querySelector('.init-chips').textContent = rateChips.toLocaleString();
     row.querySelector('.buyin-cell').textContent = buyInChips.toLocaleString();
     totalBuyIn += buyInChips;
@@ -696,7 +727,7 @@ function recalculate() {
 
   const banner = document.getElementById('balanceBanner');
   const balanced = Math.abs(diff) <= tolerance;
-  diffEl.className = `v ${balanced ? 'positive' : 'negative'}`;
+  diffEl.className = `v ${balanced ? 'ok' : 'bad'}`;
 
   const heroStatus = document.getElementById('heroStatus');
   heroStatus.className = `v ${balanced ? 'ok' : 'bad'}`;
@@ -758,7 +789,7 @@ function recalculate() {
       div.className = 'transfer';
       div.innerHTML = `
         <span class="who"><span class="avatar from">${escapeHtml(Array.from(t.from)[0] || '?')}</span><span class="nm">${escapeHtml(t.from)}</span></span>
-        <span class="flow"><span class="amt">¥${t.amount.toFixed(2)}</span><span class="arr"></span></span>
+        <span class="flow"><span class="verb">付给</span><span class="amt">¥${t.amount.toFixed(2)}</span><span class="arr"></span></span>
         <span class="who to"><span class="nm">${escapeHtml(t.to)}</span><span class="avatar to">${escapeHtml(Array.from(t.to)[0] || '?')}</span></span>`;
       transferList.appendChild(div);
     });
@@ -770,6 +801,26 @@ function recalculate() {
   document.getElementById('transferCount').textContent = transfers.length;
   document.getElementById('transferSum').textContent = transfers.reduce((s, t) => s + t.amount, 0).toFixed(2);
   document.getElementById('copyBtn').disabled = !lastResult;
+
+  // 本局榜单：按净额从高到低（sort 稳定，同额保持表格顺序）
+  const maxAbsCents = Math.max(0, ...players.map(p => Math.abs(p.cents)));
+  const medals = ['🥇', '🥈', '🥉'];
+  document.getElementById('rankSection').classList.toggle('rank-pending', !balanced);
+  document.getElementById('rankAside').textContent = balanced ? `${players.length} 人` : '仅供参考';
+  document.getElementById('rankList').innerHTML = [...players]
+    .sort((a, b) => b.cents - a.cents)
+    .map((p, i) => {
+      const barClass = p.cents > 0 ? 'win' : (p.cents < 0 ? 'lose' : 'even');
+      // 有输赢但金额很小时至少留 2%，避免条形完全看不见
+      const width = (maxAbsCents && p.cents) ? Math.max(2, Math.round(Math.abs(p.cents) / maxAbsCents * 100)) : 0;
+      const money = p.row.querySelector('.money');
+      return `<div class="rank-row">
+        <span class="rank-no">${medals[i] ? `<span class="medal">${medals[i]}</span>` : i + 1}</span>
+        <span class="rank-name">${escapeHtml(p.name)}</span>
+        <span class="rank-track"><span class="rank-bar ${barClass}" style="display:block;width:${width}%"></span></span>
+        <span class="${money.className}">${escapeHtml(money.textContent)}</span>
+      </div>`;
+    }).join('');
 
   saveState();
 }
