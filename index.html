@@ -311,25 +311,28 @@
     .receipt-head .d { font-size: 12.5px; color: var(--text-3); padding-left: 62px; }
     /* 转账行：名字向中间靠拢，金额居中，上方「付给」写明方向 */
     .transfer {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
-      padding: 12px 22px;
+      display: flex; align-items: center; gap: 14px;
+      padding: 10px 22px;
     }
     .transfer + .transfer { border-top: 0.5px dashed var(--line); }
-    .who { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
-    .who.to { justify-content: flex-start; }
-    .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 8em; }
+    /* 整行靠左：付款人格子宽度 = 头像 + 间距 + 本局最长输家名字（--nmw 由 JS 写入），每行的金额和箭头上下对齐 */
+    .who { flex: none; width: calc(36px + 8px + var(--nmw, 2em)); display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .who.to { flex: 1; width: auto; }
+    .who .nm { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .avatar {
-      flex: none; width: 24px; height: 24px; border-radius: 50%;
+      flex: none; width: 36px; height: 36px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 700; color: #fff;
+      font-size: 28px; line-height: 1;
     }
-    .avatar.from { background: var(--lose); }
-    .avatar.to { background: var(--win); }
+    /* 固定头像：输家 😭、赢家 🤩，浅色底沿用红赢绿输 */
+    .avatar.from { background: var(--lose-bg); }
+    .avatar.to { background: var(--win-bg); }
     .flow { display: flex; flex-direction: column; align-items: center; min-width: 100px; }
-    .flow .verb { font-size: 11px; color: var(--text-3); line-height: 1.2; }
-    .flow .amt { font-weight: 800; font-size: 17px; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* 金额和「付给」同高 22px，上下对称，箭头正好落在名字的中线上 */
+    .flow .verb { font-size: 11px; color: var(--text-3); line-height: 22px; }
+    .flow .amt { line-height: 22px; font-weight: 800; font-size: 17px; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .flow .arr {
-      width: calc(100% - 8px); margin-right: 8px; height: 3px; margin-top: 3px; position: relative;
+      width: calc(100% - 8px); margin: 3px 8px 3px 0; height: 3px; position: relative;
       background: var(--text-3); border-radius: 3px;
     }
     .flow .arr::after {
@@ -450,10 +453,11 @@
       .add-row { padding: 14px 16px; }
       .check-item { padding: 4px 6px 16px; }
       .check-item .v { font-size: 21px; }
-      .transfer { padding: 14px 16px; gap: 8px; }
+      .transfer { padding: 12px 16px; gap: 10px; }
+      .who { width: calc(32px + 8px + var(--nmw, 2em)); }
       .flow { min-width: 80px; }
       .flow .amt { font-size: 16px; }
-      .avatar { width: 22px; height: 22px; font-size: 11px; }
+      .avatar { width: 32px; height: 32px; font-size: 24px; }
       .receipt-head .d { padding-left: 56px; }
       .rank-row { padding: 8px 16px; gap: 8px; }
       .rank-row:last-child { padding-bottom: 16px; }
@@ -680,6 +684,12 @@ function settleUp(nets) {
   return transfers;
 }
 
+// 名字的显示宽度（单位：字）：中文按 1，英文 / 数字按 0.6；最多 5 个字宽
+function nameUnits(str) {
+  const units = Array.from(str || '').reduce((sum, ch) => sum + (/[\u0000-\u00ff]/.test(ch) ? 0.6 : 1), 0);
+  return Math.min(5, units);
+}
+
 function fmtMoney(v) {
   return v.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
@@ -776,6 +786,8 @@ function recalculate() {
 
   const transferList = document.getElementById('transferList');
   transferList.innerHTML = '';
+  // 输家格子宽度按本局最长输家名字算，CSS 里用 var(--nmw)
+  transferList.style.setProperty('--nmw', `${Math.max(0, ...transfers.map(t => nameUnits(t.from))) + 0.1}em`);
   if (empty) {
     transferList.innerHTML = `
       <div class="receipt-empty">
@@ -788,9 +800,9 @@ function recalculate() {
       const div = document.createElement('div');
       div.className = 'transfer';
       div.innerHTML = `
-        <span class="who"><span class="avatar from">${escapeHtml(Array.from(t.from)[0] || '?')}</span><span class="nm">${escapeHtml(t.from)}</span></span>
-        <span class="flow"><span class="verb">付给</span><span class="amt">¥${t.amount.toFixed(2)}</span><span class="arr"></span></span>
-        <span class="who to"><span class="nm">${escapeHtml(t.to)}</span><span class="avatar to">${escapeHtml(Array.from(t.to)[0] || '?')}</span></span>`;
+        <span class="who"><span class="avatar from">😭</span><span class="nm">${escapeHtml(t.from)}</span></span>
+        <span class="flow"><span class="amt">¥${t.amount.toFixed(2)}</span><span class="arr"></span><span class="verb">付给</span></span>
+        <span class="who to"><span class="avatar to">🤩</span><span class="nm">${escapeHtml(t.to)}</span></span>`;
       transferList.appendChild(div);
     });
     lastResult = { players, transfers, rateChips, rateMoney };
