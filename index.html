@@ -253,7 +253,7 @@
     .p-hands.zero { color: var(--text-3); font-weight: 400; }
     .p-remaining:focus { background: var(--card) !important; }
 
-    .net { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .net { text-align: center; font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
     .pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 3px;
       min-width: 84px; padding: 4px 10px; border-radius: 980px;
@@ -467,7 +467,7 @@
       .stepper { gap: 4px; }
       .stepper input { width: 42px; }
       .total { padding: 6px 0; }
-      .net { font-size: 14px; }
+      .net { font-size: 12px; }
       .pill { min-width: 0; width: 100%; font-size: 13.5px; padding: 6px 4px; }
       .add-row { padding: 14px 16px; }
       .check-item { padding: 4px 6px 16px; }
@@ -772,11 +772,13 @@ function recalculate() {
     p.row.classList.toggle('lose', balanced && p.netChips < 0);
     const net = p.row.querySelector('.net');
     const money = p.row.querySelector('.money');
-    net.className = `net ${cls}`;
+    // 净筹码只作参考：灰色小字，不跟输赢变色，只在没平账时保留斜体灰
+    net.className = `net ${balanced ? '' : 'pending'}`;
     money.className = `pill money ${cls}`;
     net.textContent = (p.netChips > 0 ? '+' : '') + p.netChips.toLocaleString();
     const arrow = p.netChips > 0 ? '▲ ' : (p.netChips < 0 ? '▼ ' : '');
-    money.textContent = arrow + (p.netMoney > 0 ? '+' : '') + p.netMoney.toFixed(2);
+    // ▲▼ + 颜色已表示输赢，金额不再带 +/-，改成 ¥，如 ▲ ¥76.00
+    money.textContent = arrow + '¥' + Math.abs(p.netMoney).toFixed(2);
   });
 
   lastResult = null;
